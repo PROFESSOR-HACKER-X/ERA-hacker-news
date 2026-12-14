@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hacker News Reader — ERA TECH TOOLS</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#d9d9d9;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;padding:16px}
+.wrap{max-width:640px;margin:0 auto}
+.back{display:inline-block;color:#c0c0c0;text-decoration:none;font-size:14px;margin-bottom:12px}
+h1{font-size:22px;color:#f0f0f0;margin-bottom:4px}
+.sub{color:#8a8a8a;font-size:13px;margin-bottom:16px}
+.card{background:#141414;border:1px solid #2a2a2a;border-radius:12px;padding:16px;margin-bottom:14px;animation:fadeUp .4s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+input{width:100%;background:#1a1a1a;border:1px solid #333;border-radius:10px;color:#eee;padding:12px;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus{border-color:#c0c0c0;box-shadow:0 0 0 3px rgba(192,192,192,.15)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{flex:1 1 30%;background:#c0c0c0;color:#000;border:none;border-radius:10px;font-weight:700;font-size:14px;min-height:44px;padding:10px 8px;cursor:pointer;transition:transform .1s;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:#222;color:#d9d9d9;border:1px solid #3a3a3a}
+.btn.on{background:#c0c0c0;color:#000;border-color:#c0c0c0}
+.btn:disabled{opacity:.5}
+.err{color:#ff8a8a;font-size:14px;margin-top:10px}
+.mut{color:#8a8a8a;font-size:13px}
+.item{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:10px;padding:12px;margin-bottom:10px;animation:fadeUp .3s ease both}
+.item h3{font-size:15px;color:#f0f0f0;margin-bottom:2px}
+.item p{font-size:13px;color:#b5b5b5;line-height:1.5}
+.item a{color:#c0c0c0}
+.tag{display:inline-block;background:#222;border:1px solid #3a3a3a;border-radius:20px;padding:2px 10px;font-size:11px;color:#c0c0c0;margin:4px 2px 0 0}
+code{background:#0d0d0d;border:1px solid #2a2a2a;border-radius:6px;padding:2px 7px;font-size:12px;color:#e8e8e8}
+img.thumb{width:100%;border-radius:8px;border:1px solid #2a2a2a;display:block;margin-bottom:8px}
+img.av{width:64px;height:64px;border-radius:50%;border:2px solid #3a3a3a}
+.big{font-size:34px;color:#f0f0f0;font-weight:700}
+footer{text-align:center;margin-top:22px;padding-bottom:10px}
+.brand{color:#8a8a8a;font-size:12px;line-height:1.7;margin-bottom:12px}
+.ch-btn{display:inline-flex;align-items:center;justify-content:center;background:#c0c0c0;color:#000;font-weight:700;padding:13px 22px;border-radius:10px;min-height:48px;text-decoration:none;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../index.html">← Back to Tools</a>
+<h1>Hacker News Reader</h1>
+<div class="sub">Live tech stories from Hacker News — front page, latest and search.</div>
+<div class="card">
+<input id="q" type="text" placeholder="Search stories, e.g. AI, Android, space">
+<div class="btnrow">
+<button class="btn" id="front">Front Page</button>
+<button class="btn dark" id="latest">Latest</button>
+<button class="btn dark" id="search">Search</button>
+</div>
+<div class="err" id="err"></div>
+<div class="mut" id="count" style="margin-top:10px"></div>
+<div id="res" style="margin-top:10px"></div>
+</div>
+<footer>
+<div class="brand">DEVELOPER : PROFESSOR | PARI<br>TEAM : ERA | FAMILY</div>
+<a class="ch-btn" href="https://whatsapp.com/channel/0029VbBGjOwHLHQS9vUIIl27" target="_blank" rel="noopener">★ Join WhatsApp Channel</a>
+</footer>
+</div>
+<script>
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(n){n=Number(n||0);if(n>=1000000)return (n/1000000).toFixed(1)+'M';if(n>=1000)return (n/1000).toFixed(1)+'K';return ''+n;}
+function ago(ts){var s=Math.floor(Date.now()/1000)-ts;if(s<3600)return Math.max(1,Math.floor(s/60))+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+async function load(url,label){
+$('err').textContent='';$('count').textContent='Loading '+label+'...';$('res').innerHTML='';
+try{
+var r=await fetch(url);
+if(!r.ok)throw new Error('Hacker News API returned '+r.status);
+var d=await r.json();
+var hits=(d.hits||[]).filter(function(h){return h.title;});
+$('count').textContent=label+': '+hits.length+' stories.';
+if(!hits.length){$('res').innerHTML='<p class="mut">No stories found. Try another word.</p>';return;}
+$('res').innerHTML=hits.map(function(h){
+var out='<div class="item"><h3>'+esc(h.title)+'</h3>';
+out+='<div><span class="tag">'+(h.points||0)+' points</span><span class="tag">'+(h.num_comments||0)+' comments</span><span class="tag">by '+esc(h.author)+'</span><span class="tag">'+ago(h.created_at_i)+'</span></div>';
+out+='<div class="btnrow">';
+if(h.url)out+='<a class="btn dark" target="_blank" rel="noopener" href="'+esc(h.url)+'">Read Story</a>';
+out+='<a class="btn dark" target="_blank" rel="noopener" href="https://news.ycombinator.com/item?id='+esc(h.objectID)+'">Comments</a>';
+out+='</div></div>';return out;
+}).join('');
+}catch(e){$('err').textContent='Load failed: '+e.message+'. Check your internet and try again.';$('count').textContent='';}
+}
+$('front').addEventListener('click',function(){load('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20','Front Page');});
+$('latest').addEventListener('click',function(){load('https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=20','Latest');});
+$('search').addEventListener('click',function(){
+var q=$('q').value.trim();if(!q){$('err').textContent='Type a search word first.';return;}
+load('https://hn.algolia.com/api/v1/search?query='+encodeURIComponent(q)+'&tags=story&hitsPerPage=20','Search: '+q);
+});
+$('q').addEventListener('keydown',function(e){if(e.key==='Enter')$('search').click();});
+load('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=20','Front Page');
+
+</script>
+</body>
+</html>
